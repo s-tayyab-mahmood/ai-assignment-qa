@@ -110,7 +110,7 @@ The workflow is `.github/workflows/playwright.yml`.
   - `schedule: '0 0 * * *'` (05:00 Asia/Karachi; Pakistan has no DST). It runs only from the **default branch**, and GitHub may start it a few minutes late.
   - `pull_request` to `main`
   - `workflow_dispatch`, with an optional grep and an option to skip the health check
-- **Site health check:** before the tests, CI probes the home page and the products API. If the site is overloaded or slow (>10 s), it waits 10 min and tries again, up to 4 attempts (pull requests: 1 attempt). If the site recovers, tests run; if not, the job fails with "Site unavailable – tests were not run" and the probe table in the job summary. Run it locally with `npm run health`.
+- **Site health check:** before the tests, CI probes the home page and the products API. If the site is overloaded or slow (>10 s), it waits 10 min and tries again, up to 4 attempts (pull requests: 1 attempt). If the site recovers, tests run; if not, the job fails with "Site unavailable – tests were not run" and the probe table in the job summary. Run it locally with `npm run health`. If the site answers but slowly (slowest probe > 700 ms), the summary adds a **non-blocking** warning that 503-related flakiness is likely; the run continues.
 - **Status propagation:** the test step records its outcome. Diagnostics run with `if: always()` and `continue-on-error`, and the final step fails the job only if the tests failed. This means AI or report problems cannot hide a test failure or fake a pass.
 - **Artifacts:** the `qa-report-<run_id>-<attempt>` artifact contains:
   - the HTML, JSON and JUnit reports
@@ -154,7 +154,7 @@ Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`); 
 
 ## Limitations and known risks
 - **Live-site variability.** The public site is sometimes slow or overloaded (HTTP 503 "heavy load", requests held >25 s). Such failures are classified ENVIRONMENT_OR_NETWORK by RCA rather than "fixed" in tests; local runs use `WORKERS=1`. The first live runs also exposed five test-code defects, all fixed and documented (`docs/evidence/`, `docs/ai-evidence/prompt-log.md` Part B).
-- **RCA accuracy.** On real failures, the rule-based RCA's first verdict was right in 24 of 36 cases (3 of 11 in the first live runs, improving as corrections became rules); every miss was caught in human review and turned into a rule plus a regression case (`docs/scorecard.md`). Classifications always require human approval.
+- **RCA accuracy.** On real failures, the rule-based RCA's first verdict was right in 26 of 38 cases (3 of 11 in the first live runs, improving as corrections became rules); every miss was caught in human review and turned into a rule plus a regression case (`docs/scorecard.md`). Classifications always require human approval.
 - **AI provider.** Default is the Google Gemini free tier (rate-limited; free-tier data may be used for training, so prompts carry only redacted synthetic evidence). Provider overloads and timeouts fall back to the rule-based result (`docs/ai-evidence/ai-rca-runs.md`).
   - Most likely spots: the address block format (AE-15/16), the invoice text format (AE-17), the brand-sidebar count span (AE-10), and the recommended carousel (AE-21).
 - **Ads are blocked** by host pattern. If the site adds new ad hosts, extend `blockedThirdPartyHosts`.

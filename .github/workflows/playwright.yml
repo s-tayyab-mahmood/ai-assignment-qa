@@ -61,6 +61,8 @@ jobs:
           HEALTH_ATTEMPTS: ${{ github.event_name == 'pull_request' && '1' || '4' }}
           HEALTH_WAIT_MS: '600000'
           HEALTH_SLOW_MS: '10000'
+          # Non-blocking: above this the summary warns that 503-related flakiness is likely.
+          HEALTH_WARN_MS: '700'
         run: npm run health
 
       - name: Cache Playwright browsers
