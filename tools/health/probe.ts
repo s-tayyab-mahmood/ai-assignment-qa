@@ -17,6 +17,7 @@ import {
   attemptHealthy,
   judgeProbe,
   overallHealthy,
+  slowWarning,
   summaryMarkdown,
 } from './evaluate';
 
@@ -29,6 +30,7 @@ const cfg = {
   attempts: int('HEALTH_ATTEMPTS', 1, 6),
   waitMs: int('HEALTH_WAIT_MS', 600_000, 900_000),
   slowMs: int('HEALTH_SLOW_MS', 10_000, 60_000),
+  warnMs: int('HEALTH_WARN_MS', 700, 10_000),
 };
 const REQUEST_TIMEOUT_MS = 30_000;
 const OUT = 'reports/health';
@@ -116,6 +118,8 @@ async function main(): Promise<void> {
   writeFileSync(`${OUT}/health-check.md`, md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `healthy=${healthy}\n`);
+  const warning = slowWarning(attempts, cfg.warnMs);
+  if (warning) console.log(warning.replace(/\*\*/g, ''));
   console.log(healthy ? 'Site healthy: tests will run.' : 'Site unavailable: tests will not run.');
 }
 

@@ -3,7 +3,14 @@
  *   npm run health:selftest
  */
 import assert from 'node:assert/strict';
-import { type ProbeResult, attemptHealthy, judgeProbe, overallHealthy, summaryMarkdown } from './evaluate';
+import {
+  type ProbeResult,
+  attemptHealthy,
+  judgeProbe,
+  overallHealthy,
+  slowWarning,
+  summaryMarkdown,
+} from './evaluate';
 
 const SLOW = 10_000;
 let passed = 0;
@@ -69,6 +76,22 @@ check('summary says tests not run when unavailable', () => {
   });
   assert.match(md, /Site unavailable/);
   assert.match(md, /not run/);
+});
+
+const fast: ProbeResult = { name: 'home page', url: 'u', status: 200, durationMs: 335 };
+const slowOk: ProbeResult = { name: 'products API', url: 'u', status: 200, durationMs: 1171 };
+check('slow warning above 700 ms on the attempt that was used, never blocking', () => {
+  const attempts = [{ attempt: 1, at: 't', probes: [fast, slowOk], healthy: true }];
+  assert.equal(overallHealthy(attempts), true);
+  assert.match(slowWarning(attempts, 700) ?? '', /1171 ms > 700 ms/);
+  assert.match(
+    summaryMarkdown(attempts, { attempts: 1, waitMs: 600_000, slowMs: SLOW, warnMs: 700 }),
+    /Site is slow[\s\S]*Tests run anyway/,
+  );
+});
+check('no slow warning for a fast start or an unavailable site', () => {
+  assert.equal(slowWarning([{ attempt: 1, at: 't', probes: [fast, fast], healthy: true }], 700), undefined);
+  assert.equal(slowWarning([{ attempt: 1, at: 't', probes: [bad], healthy: false }], 700), undefined);
 });
 
 console.log(`Health-check self-test: ${passed}/${passed} passed`);
